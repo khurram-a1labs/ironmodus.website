@@ -1,4 +1,4 @@
-/* Version 1, Field: one real photo fills the opening; glass navigation */
+/* one real photo fills the opening; glass navigation */
 body{font-family:Host,Arial,sans-serif}h1,h2{font-weight:500;letter-spacing:-.045em;line-height:.97}h1{font-size:clamp(43px,min(6.4vw,12.4vh),120px)}h2{font-size:clamp(39px,5vw,86px)}h3{font-size:clamp(22px,1.8vw,28px);font-weight:550;letter-spacing:-.025em;line-height:1.15}
 .btn{border-radius:99px}.btn.quiet{background:#ffffff26;color:#fff;backdrop-filter:blur(14px)}.btn.quiet:hover{background:#ffffff40}:root{--r:99px}.form{--r:12px}
 .band{padding:clamp(68px,7.4vw,130px) var(--gut)}

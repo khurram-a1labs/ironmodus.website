@@ -1,4 +1,4 @@
-/* Version 1, Field: sections for the platform homepage. Loads after base.css and v1.css. */
+/* Sections for the platform homepage. Loads after base.css and v1.css. */
 /* status labels: filled dot = available now, half = in development, ring = coming later */
 .k{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:500;letter-spacing:-.01em;line-height:1.2;white-space:nowrap}.k::before{content:"";width:12px;height:12px;border-radius:50%;flex:none;box-sizing:border-box;border:2px solid currentColor}.k.now::before{border-color:var(--orange);background:var(--orange)}.k.dev::before{border-color:var(--orange);background:linear-gradient(90deg,var(--orange) 50%,transparent 50%)}.k.later{opacity:.86}
 /* opening */
@@ -67,3 +67,4 @@
 .form select.native{position:absolute;opacity:0;pointer-events:none;bottom:0;left:0}
 .pickbox{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:7px;min-height:52px;padding:12px 20px 12px 14px;border:1px solid #7b858d;border-radius:var(--r);font-size:17px;line-height:1.4;background:#fff;cursor:pointer}.pickbox svg{width:14px;flex:none;transition:rotate .25s}.pickbox[aria-expanded=true] svg{rotate:180deg}.pickbox:focus-visible,.pickbox[aria-expanded=true]{outline:0;border-color:var(--ink);box-shadow:0 0 0 2px var(--orange)}
 .options{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 8px);padding:6px;border:1px solid #7b858d;border-radius:var(--r);background:#fff;box-shadow:0 24px 44px -22px #11161a80}.options[hidden]{display:none}.options li{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:9px 14px 9px 9px;border-radius:8px;font-size:17px;line-height:1.35;cursor:pointer}.options li.at{background:var(--pale)}.options [aria-selected=true]{font-weight:600}.options [aria-selected=true]::after{content:"";width:6px;height:11px;margin-right:4px;border:solid var(--orange);border-width:0 2.500px 2.500px 0;rotate:42deg;translate:0 -2px;flex:none}
+@media(min-width:701px){footer{padding-right:calc(var(--gut) + 74px)}}

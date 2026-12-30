@@ -2,7 +2,6 @@
   const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], root = document.documentElement;
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = v => Math.min(1, Math.max(0, v));
   const live = /(^|\.)ironmodus\.com$/.test(location.hostname);
-  if (live) $('.switch')?.remove();
 
   // Scroll: one slow, eased movement of the opening picture. --p runs 0 to 1 over the steps, --q over the first screen.
   const stage = $('[data-stage]'), top = $('.top');
