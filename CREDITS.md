@@ -22,3 +22,7 @@ extended or tidied, and rental and dealer company names were painted out where r
 | step-serviced.jpg | Charles Chen | https://unsplash.com/photos/hRZe2YAYDzg |
 | net-loader.jpg | Zac Edmonds | https://unsplash.com/photos/N1LBcqLP9ec |
 | net-digger.jpg | Boom & Bucket | https://unsplash.com/photos/6fE4gHYkmJs |
+
+## Icons
+
+Line icons are from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors. Orange strokes were added.

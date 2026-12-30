@@ -16,14 +16,14 @@
   const mark = (set, i) => set.forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('past', k < i); });
   // The network: who can see a machine. Each choice has its own colour, so the change is easy to follow.
   const SHARE = [
-    { name: 'Private', note: 'Partners you select', color: '#0a5247', sees: 2, item: '2021 telehandler' },
-    { name: 'Members only', note: 'Anyone in the network', color: '#0e6153', sees: 3, item: '2019 wheel loader' },
-    { name: 'Public', note: 'Everyone', color: '#13735f', sees: 4, item: '2020 excavator' }
+    { name: 'Private', note: 'Partners you select', color: '#0b0d0f', text: '#ffffff', sees: 2, item: '2021 telehandler' },
+    { name: 'Members only', note: 'Anyone in the network', color: '#023531', text: '#ffffff', sees: 3, item: '2019 wheel loader' },
+    { name: 'Public', note: 'Everyone', color: '#e6f2ee', text: '#023531', sees: 4, item: '2020 excavator' }
   ];
   const netPics = all('.share .shots img');
   const show = n => {
     const d = SHARE[n]; mark(netPics, n); $('.share [data-k=name]').textContent = d.item;
-    $('.site').style.setProperty('--brand', d.color); $('.share [data-k=head]').textContent = d.name;
+    $('.site').style.setProperty('--brand', d.color); $('.site').style.setProperty('--fg', d.text); $('.share [data-k=head]').textContent = d.name;
     all('.share li').forEach((li, i) => li.classList.toggle('yes', i < d.sees));
     all('.pick button').forEach((b, i) => b.setAttribute('aria-pressed', i === n));
   };
