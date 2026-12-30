@@ -10,7 +10,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | Version 3, Studio | `version-3.html` |
 | Privacy notice | `privacy.html` |
 
-- `assets/base.css` and `assets/site.js` are shared by all versions. `v1.css`, `v2.css` and `v3.css` hold each version's own look.
+- `assets/base.css` is shared by all versions. Version 1 also uses `field.css` and `field.js`; versions 2 and 3 use `site.js`. `v1.css`, `v2.css` and `v3.css` hold each version's own look.
 - `img/` holds the photos. Sources and licences are in `CREDITS.md`.
 - `vercel.json` keeps the review site out of search engines.
 

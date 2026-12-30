@@ -13,3 +13,5 @@ extended or tidied, and rental and dealer company names were painted out where r
 | truck.jpg | Blake Carpenter | https://unsplash.com/photos/sngN7wcxkv0 |
 | lift.jpg | Hafsa LR | https://unsplash.com/photos/LY37X_rBtjQ |
 | tele.jpg | Roger Starnes Sr | https://unsplash.com/photos/-bBk3QAK9PQ |
+| crane.jpg | Ade Adebowale | https://unsplash.com/photos/DKr6BEdI2sE |
+| tractor.jpg | chris robert | https://unsplash.com/photos/-MRR3ZV5XQw |
