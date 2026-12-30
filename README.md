@@ -10,7 +10,7 @@ Plain HTML, CSS and JavaScript. No build step.
 
 ## Put it on GitHub
 1. Create a new repository, or open the existing one.
-2. In an existing repository, first delete the files from the earlier package: `version-1.html`, `version-2.html`, `version-3.html` and any old files in `assets/` and `img/`.
+2. In an existing repository, first delete the files from the earlier package: `version-1.html`, `version-2.html`, `version-3.html` and everything in the old `assets/` and `img/` folders.
 3. Choose **Add file > Upload files**, then drag in everything inside this folder (not the folder itself).
 4. Click **Commit changes**. `index.html` should show at the top level.
 

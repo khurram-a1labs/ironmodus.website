@@ -3,23 +3,26 @@
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = v => Math.min(1, Math.max(0, v));
   const live = /(^|\.)ironmodus\.com$/.test(location.hostname);
 
-  // Scroll: one slow, eased movement of the opening picture. --p runs 0 to 1 over the steps, --q over the first screen.
-  const stage = $('[data-stage]'), top = $('.top');
-  let want = 0, now = 0, ticking = false;
-  const paint = () => {
-    now += (want - now) * .085; if (Math.abs(want - now) < .0008) now = want;
+  // Opening picture: --p runs 0 to 1 over the steps, --q over the first screen. Only transforms change, so it stays smooth.
+  const stage = $('[data-stage]'), film = $('.film'), top = $('.top');
+  let want = 0, now = 0, ticking = false, seen = 0;
+  const paint = t => {
+    const dt = Math.min(50, t - seen || 16); seen = t;
+    now += (want - now) * (1 - Math.exp(-dt / 110)); if (Math.abs(want - now) < .0004) now = want;
     const run = Math.max(1, stage.offsetHeight - innerHeight), first = clamp(now * run / (innerHeight * .85));
-    stage.style.setProperty('--p', now.toFixed(4)); stage.style.setProperty('--q', (first * first * (3 - 2 * first)).toFixed(4));
+    film.style.setProperty('--p', now.toFixed(5)); film.style.setProperty('--q', (first * first * (3 - 2 * first)).toFixed(5));
     ticking = now !== want; if (ticking) requestAnimationFrame(paint);
   };
+  const mark = (set, i) => set.forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('past', k < i); });
   // The network: who can see a machine. Each choice has its own colour, so the change is easy to follow.
   const SHARE = [
-    { name: 'Private', note: 'Partners you select', color: '#22303c', sees: 2 },
-    { name: 'Members only', note: 'Anyone in the network', color: '#15356b', sees: 3 },
-    { name: 'Public', note: 'Everyone', color: '#5a2418', sees: 4 }
+    { name: 'Private', note: 'Partners you select', color: '#0a5247', sees: 2, item: '2021 telehandler' },
+    { name: 'Members only', note: 'Anyone in the network', color: '#0e6153', sees: 3, item: '2019 wheel loader' },
+    { name: 'Public', note: 'Everyone', color: '#13735f', sees: 4, item: '2020 excavator' }
   ];
+  const netPics = all('.share .shots img');
   const show = n => {
-    const d = SHARE[n];
+    const d = SHARE[n]; mark(netPics, n); $('.share [data-k=name]').textContent = d.item;
     $('.site').style.setProperty('--brand', d.color); $('.share [data-k=head]').textContent = d.name;
     all('.share li').forEach((li, i) => li.classList.toggle('yes', i < d.sees));
     all('.pick button').forEach((b, i) => b.setAttribute('aria-pressed', i === n));
@@ -30,56 +33,85 @@
   });
   show(0);
 
-  // Pinned sequences (steps, product options). Trackpads keep coasting after a swipe, which used to run through
-  // every item at once. While the screen is pinned, each item is held for HOLD ms before the page may move past it.
-  const HOLD = 620;
-  let guided = -1e9;                                   // time of the last wheel or touch; links, keys and scrollbar move freely
-  const jump = y => scrollTo({ top: y, behavior: 'instant' });
-  const sequence = (box, n, show, active = () => true, hold = HOLD) => {
-    let cur = 0, at = 'above', since = 0;
-    const pin = box.querySelector('.pin');
-    const place = () => { const off = parseFloat(getComputedStyle(pin).top) || 0; return { start: scrollY + box.getBoundingClientRect().top - off, len: box.offsetHeight - pin.offsetHeight }; };
-    const put = i => { if (i !== cur) { cur = i; show(i); } since = performance.now(); };
-    const update = () => {
+  // Pinned sequences (the three parts, the machine's steps, the sharing choices).
+  // The page is never pulled back. Two things keep the steps in order on a fast swipe:
+  // 1. the wheel moves a target that stops briefly inside each step, and the page glides to that target;
+  // 2. the picture and text always change one step at a time, even when the page is moved quickly by touch or keys.
+  const sequences = [];
+  const sequence = (box, n, show, active = () => true, hold = 620) => {
+    const pin = box.querySelector('.pin'), s = { n, hold, active, until: 0 };
+    let cur = 0, aim = 0, timer = 0;
+    s.place = () => { const off = parseFloat(getComputedStyle(pin).top) || 0; return { start: scrollY + box.getBoundingClientRect().top - off, len: box.offsetHeight - pin.offsetHeight }; };
+    const next = () => { timer = 0; if (aim === cur) return; cur += Math.sign(aim - cur); show(cur); timer = setTimeout(next, 260); };
+    s.update = () => {
       if (!active()) return;
-      const { start, len } = place(), seg = len / n, y = scrollY - start, now = performance.now();
-      const spot = Math.min(n - 1, Math.max(0, Math.floor(y / seg)));
-      if (still || now - guided > 1200) { at = y < 0 ? 'above' : y > len ? 'below' : 'in'; if (spot !== cur) put(spot); return; }
-      guided = Math.max(guided, now - 900);          // coasting after the fingers lift still counts
-      if (at === 'above') { if (y < 0) return; at = 'in'; put(0); }
-      if (at === 'below') { if (y > len) return; at = 'in'; put(n - 1); }
-      const held = now - since < hold, last = cur === n - 1, slack = Math.min(120, seg / 2);
-      const hi = seg * (cur + 1), lo = seg * cur;
-      if (y >= (last && held ? hi - slack : hi)) { if (held) return jump(start + (last ? hi - slack : hi - 1)); if (last) { at = 'below'; return; } put(cur + 1); if (y > seg * (cur + 1)) jump(start + seg * (cur + .5)); }
-      else if (y < (!cur && held ? slack : lo)) { if (held) return jump(start + (cur ? lo : slack)); if (!cur) { at = 'above'; return; } put(cur - 1); if (y < seg * cur) jump(start + seg * (cur + .5)); }
+      const { start, len } = s.place(), y = scrollY - start;
+      aim = Math.min(n - 1, Math.max(0, Math.floor(y / (len / n))));
+      if (aim === cur) return;
+      if (still || y < -innerHeight || y > len + innerHeight) { clearTimeout(timer); timer = 0; cur = aim; show(cur); } else if (!timer) next();
     };
-    const busy = down => active() && at === 'in' && performance.now() - since < hold;
-    const go = i => { guided = -1e9; const { start, len } = place(); scrollTo({ top: start + len * (i + .5) / n, behavior: still ? 'auto' : 'smooth' }); };
-    return { update, busy, go };
+    s.go = i => { const { start, len } = s.place(); goal = null; scrollTo({ top: start + len * (i + .5) / n, behavior: still ? 'auto' : 'smooth' }); };
+    sequences.push(s); return s;
   };
-  const mark = (set, i) => set.forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('past', k < i); });
+  let goal = null, pos = 0, last = 0, gliding = false;
+  const limit = dy => {
+    const max = root.scrollHeight - innerHeight, t = performance.now(); let y = Math.min(max, Math.max(0, goal + dy));
+    for (const s of sequences) {
+      if (!s.active()) continue;
+      const { start, len } = s.place(), seg = len / s.n, spot = v => v < start ? -1 : v >= start + len ? s.n : Math.floor((v - start) / seg);
+      const a = spot(goal), b = spot(y);
+      if (t < s.until && a >= 0 && a < s.n) return goal;             // this step is still being shown
+      if (a === b) continue;
+      const i = a + Math.sign(b - a); if (i < 0 || i >= s.n) continue; // leaving the section
+      y = b > a ? Math.min(y, start + seg * (i + .55)) : Math.max(y, start + seg * (i + .45));
+      if (b > a) y = Math.max(y, start + seg * i + 1); s.until = t + s.hold; break;
+    }
+    return y;
+  };
+  const glide = t => {
+    if (goal === null) { gliding = false; return; }
+    const dt = Math.min(50, Math.max(1, t - last)); last = t;
+    pos += (goal - pos) * (1 - Math.exp(-dt / 80));
+    if (Math.abs(goal - pos) < .5) { pos = goal; goal = null; }
+    scrollTo({ top: pos, behavior: 'instant' }); requestAnimationFrame(glide);
+  };
+  const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches && !still;
+  const free = () => { goal = null; };
+  addEventListener('wheel', e => {
+    if (!mouse || e.ctrlKey || !e.cancelable || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const area = e.target.closest('textarea'); if (area && area.scrollHeight > area.clientHeight + 1) return;
+    e.preventDefault();
+    if (goal === null) pos = goal = scrollY;
+    goal = limit(e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1));
+    if (!gliding) { gliding = true; last = performance.now(); requestAnimationFrame(glide); }
+  }, { passive: false });
+  for (const k of ['keydown', 'pointerdown', 'touchstart']) addEventListener(k, free, { passive: true, capture: true });
   const run = $('[data-seq]'), panels = [...run.querySelectorAll('.panels li')], rail = [...run.querySelectorAll('.rail button')];
   const steps = sequence(run, panels.length, i => { run.dataset.step = i; mark(panels, i); mark(rail, i); });
   rail.forEach((b, i) => b.addEventListener('click', () => steps.go(i)));
 
-  const rows = all('.rows.pickable > li'), tour = $('[data-tour]'), pinned = () => getComputedStyle(tour.firstElementChild).position === 'sticky';
-  const open = i => { mark(rows, i); rows.forEach((x, k) => x.querySelector('.tb').setAttribute('aria-expanded', k === i)); };
-  const options = sequence(tour, rows.length, open, pinned, 380);
-  const choose = i => pinned() ? options.go(i) : open(i);
-  rows.forEach((li, i) => li.querySelector('.tb').addEventListener('click', () => choose(i)));
+  const rows = all('.rows.pickable > li'), pics = all('.jour .shots img'), tour = $('[data-tour]'), pinned = () => getComputedStyle(tour.firstElementChild).position === 'sticky';
+  const open = i => { mark(rows, i); mark(pics, i); rows.forEach((x, k) => x.querySelector('.tb').setAttribute('aria-expanded', k === i)); };
+  const options = sequence(tour, rows.length, open, pinned, 420);
+  rows.forEach((li, i) => li.querySelector('.tb').addEventListener('click', () => pinned() ? options.go(i) : open(i)));
   open(0);
   const tint = $('[data-tint]'), tinted = () => getComputedStyle(tint.firstElementChild).position === 'sticky';
-  const colors = sequence(tint, 3, i => show(i), tinted, 800);
+  const colors = sequence(tint, 3, i => show(i), tinted, 760);
   const playSteps = steps.update, playTour = () => { options.update(); colors.update(); };
-  addEventListener('wheel', e => { guided = performance.now(); if (!still && !e.ctrlKey && e.cancelable && (steps.busy() || options.busy() || colors.busy())) e.preventDefault(); }, { passive: false });
-  addEventListener('touchmove', () => { guided = performance.now(); }, { passive: true });
-  addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) guided = -1e9; }, true);
+  // Get the step photos ready before their section is reached, so no change waits for a download
+  const early = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; early.unobserve(e.target); e.target.querySelectorAll('img').forEach(m => { m.loading = 'eager'; m.decode?.().catch(() => {}); }); }), { rootMargin: '1800px 0px' });
+  [tour, tint].forEach(x => early.observe(x));
+  // Drawings and example screens play once, when they come into view
+  const seenBy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seenBy.unobserve(e.target); } }), { threshold: .3 });
+  all('[data-in]').forEach(x => { x.classList.add('wait'); seenBy.observe(x); });
+  const drift = $('[data-drift]');
   const marks = all('[data-mark]').map(a => [a, $(a.dataset.mark)]).filter(x => x[1]);
   const onScroll = () => {
     const r = stage.getBoundingClientRect(); top.classList.toggle('lit', r.bottom < 90);
     want = clamp(-r.top / Math.max(1, r.height - innerHeight * (stage.matches('.pan') ? 0 : 1)));
     if (still) { stage.style.setProperty('--q', want > .02 ? 1 : 0); } else if (!ticking && now !== want) { ticking = true; requestAnimationFrame(paint); }
     playSteps(); playTour();
+    if (!still) { const d = drift.getBoundingClientRect(); if (d.bottom > -200 && d.top < innerHeight + 200) drift.style.setProperty('--d', ((d.top + d.height / 2 - innerHeight / 2) / innerHeight).toFixed(4)); }
     let cur = null; for (const m of marks) if (m[1].getBoundingClientRect().top < innerHeight * .4) cur = m;
     if (cur && cur[1].getBoundingClientRect().bottom < innerHeight * .15) cur = null;
     if (scrollY + innerHeight > root.scrollHeight - 200) cur = marks[marks.length - 1];
@@ -103,7 +135,7 @@
     upOn = on; up.classList.toggle('on', on); up.tabIndex = on ? 0 : -1;
   };
   addEventListener('scroll', playUp, { passive: true }); addEventListener('resize', playUp); playUp();
-  up.addEventListener('click', () => { guided = -1e9; scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); $('.logo').focus({ preventScroll: true }); });
+  up.addEventListener('click', () => { free(); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); $('.logo').focus({ preventScroll: true }); });
 
   // Dropdown that matches the other fields. The real select stays in the form and holds the value.
   const pickSelect = $('#f-size');
